@@ -2,11 +2,11 @@
 $host = "localhost";
 $user = "root";
 $pass = "";
-$db = "db_todolist";
+$db = "todolist";
 
-$conn = mysqli_connect($root, $user, $pass, $db);
+// Fixed the variable name from $root to $host
+$conn = mysqli_connect($host, $user, $pass, $db);
 
 if(!$conn){
-    die("Koneksi gagal" . mysqli_connect_error());
+    die("Koneksi gagal: " . mysqli_connect_error());
 }
-?>
