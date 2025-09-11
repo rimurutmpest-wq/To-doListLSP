@@ -58,13 +58,18 @@ if($filter == 'pending') {
 } else {
     $tasks = getAllTasks();
 }
+
+// Get counts for filter buttons
+$allTasks = getAllTasks();
+$pendingTasks = getTasksByStatus(0);
+$completedTasks = getTasksByStatus(1);
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>To-Do List - CRUD</title>
+    <title>Daftar Tugas - To-Do List</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
 </head>
@@ -72,13 +77,44 @@ if($filter == 'pending') {
     <div class="container mt-5">
         <div class="row justify-content-center">
             <div class="col-md-10">
-                <div class="card">
+                <!-- Header Title -->
+                <div class="text-center mb-4">
+                    <h2 class="text-primary">To-Do List</h2>
+                </div>
+                
+                <!-- Navigation Card -->
+                <div class="card mb-4">
                     <div class="card-header">
-                        <h4 class="text-center text-primary">
-                            <i class="bi bi-check2-circle"></i> To-Do List
-                        </h4>
+                        <ul class="nav nav-tabs card-header-tabs">
+                            <li class="nav-item">
+                                <a href="dashboard.php" class="nav-link">
+                                    <i class="bi bi-house"></i> Dashboard
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="daftar_tugas.php" class="nav-link active">
+                                    <i class="bi bi-list-check"></i> Daftar Tugas
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="tentang.php" class="nav-link">
+                                    <i class="bi bi-info-circle"></i> Tentang
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="logout.php" class="nav-link text-danger">
+                                    <i class="bi bi-box-arrow-right"></i> Logout
+                                </a>
+                            </li>
+                        </ul>
                     </div>
                     <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-list-check"></i> Daftar Tugas
+                            </h5>
+                        </div>
+                        
                         <!-- Message Alert -->
                         <?php if($message): ?>
                         <div class="alert alert-<?= $messageType ?> alert-dismissible fade show" role="alert">
@@ -104,15 +140,15 @@ if($filter == 'pending') {
                         <div class="btn-group mb-4" role="group">
                             <a href="?filter=all" 
                                class="btn <?= $filter == 'all' ? 'btn-primary' : 'btn-outline-primary' ?>">
-                               Semua (<?= count(getAllTasks()) ?>)
+                               Semua (<?= count($allTasks) ?>)
                             </a>
                             <a href="?filter=pending" 
                                class="btn <?= $filter == 'pending' ? 'btn-warning' : 'btn-outline-warning' ?>">
-                               Pending (<?= count(getTasksByStatus(0)) ?>)
+                               Pending (<?= count($pendingTasks) ?>)
                             </a>
                             <a href="?filter=completed" 
                                class="btn <?= $filter == 'completed' ? 'btn-success' : 'btn-outline-success' ?>">
-                               Selesai (<?= count(getTasksByStatus(1)) ?>)
+                               Selesai (<?= count($completedTasks) ?>)
                             </a>
                         </div>
 
@@ -130,12 +166,13 @@ if($filter == 'pending') {
                                     <div class="row align-items-center">
                                         <!-- Checkbox untuk toggle status -->
                                         <div class="col-auto">
-                                            <form method="POST" class="d-inline">
+                                            <form method="POST" class="d-inline" id="statusForm<?= $task['id'] ?>">
                                                 <input type="hidden" name="task_id" value="<?= $task['id'] ?>">
                                                 <input type="hidden" name="new_status" value="<?= $task['status'] ? 0 : 1 ?>">
                                                 <input type="checkbox" class="form-check-input" 
                                                        <?= $task['status'] ? 'checked' : '' ?>
-                                                       onchange="this.form.submit()" name="update_status">
+                                                       onchange="document.getElementById('statusForm<?= $task['id'] ?>').submit()" 
+                                                       name="update_status">
                                             </form>
                                         </div>
                                         
@@ -206,19 +243,19 @@ if($filter == 'pending') {
                         <div class="row mt-4">
                             <div class="col-md-4">
                                 <div class="text-center">
-                                    <h5 class="text-primary"><?= count(getAllTasks()) ?></h5>
+                                    <h5 class="text-primary"><?= count($allTasks) ?></h5>
                                     <small class="text-muted">Total Tugas</small>
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="text-center">
-                                    <h5 class="text-success"><?= count(getTasksByStatus(1)) ?></h5>
+                                    <h5 class="text-success"><?= count($completedTasks) ?></h5>
                                     <small class="text-muted">Selesai</small>
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="text-center">
-                                    <h5 class="text-warning"><?= count(getTasksByStatus(0)) ?></h5>
+                                    <h5 class="text-warning"><?= count($pendingTasks) ?></h5>
                                     <small class="text-muted">Pending</small>
                                 </div>
                             </div>
