@@ -1,5 +1,5 @@
 <?php
-require_once 'functions.php';
+require_once 'functions.php'; // Menggunakan functions.php yang lengkap
 
 $message = '';
 $messageType = '';
@@ -33,11 +33,11 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     }
     
-    // Update nama tugas
+    // Update nama tugas - menggunakan updateTask() dari crud_functions.php
     if(isset($_POST['update_name']) && !empty($_POST['new_task_name'])) {
         $id = $_POST['task_id'];
         $new_name = $_POST['new_task_name'];
-        if(updateTaskName($id, $new_name)) {
+        if(updateTask($id, $new_name)) { // Menggunakan updateTask()
             $message = 'Nama tugas berhasil diupdate!';
             $messageType = 'success';
         } else {
@@ -62,19 +62,38 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
 // Get filter
 $filter = $_GET['filter'] ?? 'all';
 
+// Menggunakan fungsi dari crud_functions.php
+$allTasks = getAllTasks();
+
 // Get tasks based on filter
 if($filter == 'pending') {
-    $tasks = getTasksByStatus(0);
+    $tasks = [];
+    foreach($allTasks as $task) {
+        if($task['status'] == 0) {
+            $tasks[] = $task;
+        }
+    }
 } elseif($filter == 'completed') {
-    $tasks = getTasksByStatus(1);
+    $tasks = [];
+    foreach($allTasks as $task) {
+        if($task['status'] == 1) {
+            $tasks[] = $task;
+        }
+    }
 } else {
-    $tasks = getAllTasks();
+    $tasks = $allTasks;
 }
 
 // Get counts for filter buttons
-$allTasks = getAllTasks();
-$pendingTasks = getTasksByStatus(0);
-$completedTasks = getTasksByStatus(1);
+$pendingTasks = [];
+$completedTasks = [];
+foreach($allTasks as $task) {
+    if($task['status'] == 0) {
+        $pendingTasks[] = $task;
+    } else {
+        $completedTasks[] = $task;
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -279,5 +298,23 @@ $completedTasks = getTasksByStatus(1);
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Debug Script - Remove in production -->
+    <script>
+    // Add some debugging to the checkbox forms
+    document.addEventListener('DOMContentLoaded', function() {
+        const checkboxes = document.querySelectorAll('input[type="checkbox"][name="update_status"]');
+        checkboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                console.log('Checkbox clicked for task ID:', this.form.querySelector('input[name="task_id"]').value);
+                console.log('Current status:', this.form.querySelector('input[name="current_status"]').value);
+                // Small delay to see the change
+                setTimeout(() => {
+                    this.form.submit();
+                }, 100);
+            });
+        });
+    });
+    </script>
 </body>
 </html>
