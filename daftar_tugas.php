@@ -1,5 +1,5 @@
 <?php
-require_once 'functions.php'; // Menggunakan functions.php yang lengkap
+require_once 'functions.php'; // Menggunakan functions.php
 
 $message = '';
 $messageType = '';
@@ -18,26 +18,27 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
     
     // Update status - FIXED LOGIC
-    if(isset($_POST['update_status'])) {
-        $id = $_POST['task_id'];
-        $current_status = $_POST['current_status']; // Ambil status saat ini
-        $new_status = ($current_status == 1) ? 0 : 1; // Toggle status
-        
-        if(updateTaskStatus($id, $new_status)) {
-            $status_text = ($new_status == 1) ? 'selesai' : 'pending';
-            $message = "Status tugas berhasil diubah ke {$status_text}!";
-            $messageType = 'success';
+    if (isset($_POST['update_status']) && isset($_POST['task_id'])) {
+        $id = (int) $_POST['task_id'];
+        $new_status = (int) $_POST['update_status']; // sekarang langsung 0 atau 1
+    
+        if (updateTaskStatus($id, $new_status)) {
+            // redirect supaya halaman reload dan data sinkron
+            $redirect_filter = $_POST['current_filter'] ?? 'all';
+            header("Location: daftar_tugas.php?filter=" . urlencode($redirect_filter));
+            exit;
         } else {
             $message = 'Gagal mengubah status tugas!';
             $messageType = 'danger';
         }
     }
     
-    // Update nama tugas - menggunakan updateTask() dari crud_functions.php
+    
+    // Update nama tugas - menggunakan updateTaskName() dari functions.php
     if(isset($_POST['update_name']) && !empty($_POST['new_task_name'])) {
         $id = $_POST['task_id'];
         $new_name = $_POST['new_task_name'];
-        if(updateTask($id, $new_name)) { // Menggunakan updateTask()
+        if(updateTaskName($id, $new_name)) { // Menggunakan updateTaskName() yang ada di functions.php
             $message = 'Nama tugas berhasil diupdate!';
             $messageType = 'success';
         } else {
@@ -62,38 +63,19 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
 // Get filter
 $filter = $_GET['filter'] ?? 'all';
 
-// Menggunakan fungsi dari crud_functions.php
-$allTasks = getAllTasks();
-
-// Get tasks based on filter
+// Get tasks based on filter - menggunakan fungsi dari functions.php
 if($filter == 'pending') {
-    $tasks = [];
-    foreach($allTasks as $task) {
-        if($task['status'] == 0) {
-            $tasks[] = $task;
-        }
-    }
+    $tasks = getTasksByStatus(0);
 } elseif($filter == 'completed') {
-    $tasks = [];
-    foreach($allTasks as $task) {
-        if($task['status'] == 1) {
-            $tasks[] = $task;
-        }
-    }
+    $tasks = getTasksByStatus(1);
 } else {
-    $tasks = $allTasks;
+    $tasks = getAllTasks();
 }
 
 // Get counts for filter buttons
-$pendingTasks = [];
-$completedTasks = [];
-foreach($allTasks as $task) {
-    if($task['status'] == 0) {
-        $pendingTasks[] = $task;
-    } else {
-        $completedTasks[] = $task;
-    }
-}
+$allTasks = getAllTasks();
+$pendingTasks = getTasksByStatus(0);
+$completedTasks = getTasksByStatus(1);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -197,14 +179,21 @@ foreach($allTasks as $task) {
                                     <div class="row align-items-center">
                                         <!-- Checkbox untuk toggle status - FIXED -->
                                         <div class="col-auto">
-                                            <form method="POST" class="d-inline" id="statusForm<?= $task['id'] ?>">
-                                                <input type="hidden" name="task_id" value="<?= $task['id'] ?>">
-                                                <input type="hidden" name="current_status" value="<?= $task['status'] ?>">
-                                                <input type="checkbox" class="form-check-input" 
-                                                       <?= $task['status'] ? 'checked' : '' ?>
-                                                       onchange="document.getElementById('statusForm<?= $task['id'] ?>').submit()" 
-                                                       name="update_status">
-                                            </form>
+                                        <form method="POST" class="d-inline" id="statusForm<?= $task['id'] ?>">
+                                            <input type="hidden" name="task_id" value="<?= $task['id'] ?>">
+                                            <!-- optional: kirim filter saat ini supaya redirect balik ke filter yg sama -->
+                                            <input type="hidden" name="current_filter" value="<?= htmlspecialchars($filter) ?>">
+
+                                            <!-- 🔑 hidden default supaya selalu ada nilai (0) -->
+                                            <input type="hidden" name="update_status" value="0">
+
+                                            <!-- checkbox punya value 1; kalau dicentang, POST akan berisi update_status=1 -->
+                                            <input type="checkbox" class="form-check-input"
+                                                name="update_status"
+                                                value="1"
+                                                <?= $task['status'] ? 'checked' : '' ?>
+                                                onchange="document.getElementById('statusForm<?= $task['id'] ?>').submit()">
+                                        </form>
                                         </div>
                                         
                                         <!-- Task Info -->
@@ -299,19 +288,26 @@ foreach($allTasks as $task) {
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
-    <!-- Debug Script - Remove in production -->
+    <!-- Debug untuk troubleshooting -->
     <script>
-    // Add some debugging to the checkbox forms
     document.addEventListener('DOMContentLoaded', function() {
+        console.log('Page loaded, setting up checkbox handlers...');
+        
         const checkboxes = document.querySelectorAll('input[type="checkbox"][name="update_status"]');
-        checkboxes.forEach(checkbox => {
-            checkbox.addEventListener('change', function() {
-                console.log('Checkbox clicked for task ID:', this.form.querySelector('input[name="task_id"]').value);
-                console.log('Current status:', this.form.querySelector('input[name="current_status"]').value);
-                // Small delay to see the change
-                setTimeout(() => {
-                    this.form.submit();
-                }, 100);
+        console.log('Found ' + checkboxes.length + ' checkboxes');
+        
+        checkboxes.forEach(function(checkbox, index) {
+            checkbox.addEventListener('change', function(e) {
+                const taskId = this.form.querySelector('input[name="task_id"]').value;
+                const currentStatus = this.form.querySelector('input[name="current_status"]').value;
+                
+                console.log('Checkbox ' + index + ' changed:');
+                console.log('- Task ID: ' + taskId);
+                console.log('- Current Status: ' + currentStatus);
+                console.log('- Checkbox checked: ' + this.checked);
+                
+                // Submit form
+                this.form.submit();
             });
         });
     });
