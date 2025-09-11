@@ -17,13 +17,19 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     }
     
-    // Update status
+    // Update status - FIXED LOGIC
     if(isset($_POST['update_status'])) {
         $id = $_POST['task_id'];
-        $status = $_POST['new_status'];
-        if(updateTaskStatus($id, $status)) {
-            $message = 'Status tugas berhasil diupdate!';
+        $current_status = $_POST['current_status']; // Ambil status saat ini
+        $new_status = ($current_status == 1) ? 0 : 1; // Toggle status
+        
+        if(updateTaskStatus($id, $new_status)) {
+            $status_text = ($new_status == 1) ? 'selesai' : 'pending';
+            $message = "Status tugas berhasil diubah ke {$status_text}!";
             $messageType = 'success';
+        } else {
+            $message = 'Gagal mengubah status tugas!';
+            $messageType = 'danger';
         }
     }
     
@@ -34,6 +40,9 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
         if(updateTaskName($id, $new_name)) {
             $message = 'Nama tugas berhasil diupdate!';
             $messageType = 'success';
+        } else {
+            $message = 'Gagal mengupdate nama tugas!';
+            $messageType = 'danger';
         }
     }
     
@@ -43,6 +52,9 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
         if(deleteTask($id)) {
             $message = 'Tugas berhasil dihapus!';
             $messageType = 'success';
+        } else {
+            $message = 'Gagal menghapus tugas!';
+            $messageType = 'danger';
         }
     }
 }
@@ -164,11 +176,11 @@ $completedTasks = getTasksByStatus(1);
                             <div class="card mb-3">
                                 <div class="card-body">
                                     <div class="row align-items-center">
-                                        <!-- Checkbox untuk toggle status -->
+                                        <!-- Checkbox untuk toggle status - FIXED -->
                                         <div class="col-auto">
                                             <form method="POST" class="d-inline" id="statusForm<?= $task['id'] ?>">
                                                 <input type="hidden" name="task_id" value="<?= $task['id'] ?>">
-                                                <input type="hidden" name="new_status" value="<?= $task['status'] ? 0 : 1 ?>">
+                                                <input type="hidden" name="current_status" value="<?= $task['status'] ?>">
                                                 <input type="checkbox" class="form-check-input" 
                                                        <?= $task['status'] ? 'checked' : '' ?>
                                                        onchange="document.getElementById('statusForm<?= $task['id'] ?>').submit()" 
