@@ -219,7 +219,7 @@ $completedTasks = getTasksByStatus(1);
                                                 <i class="bi bi-pencil"></i>
                                             </button>
                                             <form method="POST" class="d-inline" 
-                                                  onsubmit="return confirm('Yakin ingin hapus tugas ini?')">
+                                            onclick="return confirm('Yakin ingin hapus <?= addslashes($task['task_name']) ?>?')">
                                                 <input type="hidden" name="task_id" value="<?= $task['id'] ?>">
                                                 <button type="submit" name="delete_task" 
                                                         class="btn btn-sm btn-outline-danger" title="Hapus">
@@ -250,7 +250,7 @@ $completedTasks = getTasksByStatus(1);
                                             </div>
                                             <div class="modal-footer">
                                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                                                <button type="submit" name="update_name" class="btn btn-primary">Simpan</button>
+                                                <button type="submit" name="update_name" class="btn btn-primary" onclick="return confirm('Yakin ingin edit <?= addslashes($task['task_name']) ?>?')">Simpan</button>
                                             </div>
                                         </form>
                                     </div>
